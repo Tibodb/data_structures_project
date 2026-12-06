@@ -27,6 +27,7 @@ class SparseMatrix {
         ElementType& operator*() { return (*m_)(i_ / m_->columns_, i_ % m_->columns_); }
         iterator& operator++() { ++i_; return *this; }
         bool operator!=(const iterator& o) const { return i_ != o.i_; }
+        bool operator==(const iterator& o) const { return i_ == o.i_; }
 
     private:
         SparseMatrix* m_;
@@ -85,7 +86,7 @@ public:
         check(row, column);
         auto r = data_.find(row);
         if (r == data_.end()) return zero_;
-        auto c = data_.find(column);
+        auto c = r->second.find(column);
         return c == r->second.end() ? zero_ : c->second;
     }
     //region
@@ -131,8 +132,8 @@ public:
         // mutable or immutable.
         // TODO: You should decide the return type of this method.
     //endregion
-    iterator begin();
-    const_iterator begin() const;
+    iterator begin() { return iterator(this, 0); }
+    const_iterator begin() const {return const_iterator(this, 0); }
     //region
         // This method should return an end iterator,
         // that can be compared against the iterator returned by begin().
@@ -140,14 +141,14 @@ public:
         // mutable or immutable.
         // TODO: You should decide the return type of this method.
     //endregion
-    iterator end();
-    const_iterator end() const;
+    iterator end() { return iterator(this, rows_*columns_); }
+    const_iterator end() const { return const_iterator(this, rows_*columns_); };
 
     private:
         std::size_t rows_;
         std::size_t columns_;
         std::unordered_map<std::size_t, std::unordered_map<std::size_t, ElementType>> data_;
-        ElementType zero_;
+        ElementType zero_{};
         void check(std::size_t row, std::size_t column) const
         {
             if (row >= rows_ || column >= columns_)
@@ -158,9 +159,9 @@ public:
 template <typename U>
 SparseMatrix<U> operator*(const SparseMatrix<U>& left, const SparseMatrix<U>& right)
 {
-    if (left.columns() != right.rows() && left.rows() != right.columns())
+    if (left.columns() != right.rows())
         throw std::invalid_argument("SparseMatrix: incompatible sizes");
-    SparseMatrix<U> result(left.rows(), left.columns());
+    SparseMatrix<U> result(left.rows(), right.columns());
     for (const auto& [i, row] : left.data())          // safed rows A
         for (const auto& [j, a] : row)                // safed A(i,j)
             for (std::size_t k = 0; k < right.columns(); ++k)
