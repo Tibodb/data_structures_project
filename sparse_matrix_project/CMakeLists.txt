@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(02_lists_iterators)
+project(sparse_matrix_project)
 
 set(CMAKE_CXX_STANDARD 17)
 
@@ -9,8 +9,8 @@ set(CMAKE_CXX_STANDARD 17)
 #	Then, we just provide a list of all the source files that make up this library.
 #
 add_library(ListLib STATIC
-        src/01_lists_iterators/iterator_functions.cpp
-        src/01_lists_iterators/name_generation.cpp
+        src/sparse_matrix/iterator_functions.cpp
+        src/sparse_matrix/sparse_matrix.cpp
 )
 
 # Finally, we tell CMake we want ListLib to be able to access the headers under "./include/"
@@ -23,7 +23,7 @@ target_include_directories(ListLib PRIVATE "include/")
 #
 add_executable(TestSuite
         test/main.cpp
-        test/name_generation.cpp
+        test/sparse_matrix.cpp
 )
 
 # Similar to what we did earlier, we tell CMake where "TestSuite" is supposed to find our headers
