@@ -42,7 +42,7 @@ class SparseMatrix {
         const ElementType& operator*() const { return (*m_)(i_ / m_->columns_, i_ % m_->columns_); }
         const_iterator& operator++() { ++i_; return *this; }
         bool operator!=(const const_iterator& o) const { return i_ != o.i_; }
-
+        bool operator==(const const_iterator& o) const { return i_ == o.i_; }
     private:
         const SparseMatrix* m_;
         std::size_t i_;
@@ -59,7 +59,8 @@ public:
     //endregion
     std::size_t rows() const { return rows_; }
     std::size_t columns() const { return columns_; }
-    std::unordered_map<std::size_t, std::unordered_map<std::size_t, ElementType>> data() const{ return data_; }
+    const std::unordered_map<std::size_t, std::unordered_map<std::size_t, ElementType>>& data() const{ return data_; }
+    // extra getter for in the gui and for performance const + & was used so no copies are made 'read format'
     //region
         // We use operator() to access individual elements of the matrix.
         // Note that this method returns a const reference.
@@ -161,14 +162,55 @@ SparseMatrix<U> operator*(const SparseMatrix<U>& left, const SparseMatrix<U>& ri
 {
     if (left.columns() != right.rows())
         throw std::invalid_argument("SparseMatrix: incompatible sizes");
+
     SparseMatrix<U> result(left.rows(), right.columns());
-    for (const auto& [i, row] : left.data())          // safed rows A
-        for (const auto& [j, a] : row)                // safed A(i,j)
-            for (std::size_t k = 0; k < right.columns(); ++k)
+
+    for (const auto& [i, left_row] : left.data_)
+    {
+        for (const auto& [j, a] : left_row)
+        {
+            if (a == U{})
+                continue;
+
+            auto right_row_it = right.data_.find(j);
+            if (right_row_it == right.data_.end())
+                continue;
+
+            for (const auto& [k, b] : right_row_it->second)
             {
-                const U& b = right(j, k);// build around C(i,k) += A(i,j)*B(j,k)
-                if (b != U{})
-                    result(i, k) += a * b;
+                if (b == U{})
+                    continue;
+
+                const U prod = a * b;
+                if (prod == U{})
+                    continue;
+
+                auto row_it = result.data_.find(i);
+                if (row_it == result.data_.end()) {
+                    std::unordered_map<std::size_t, U> row;
+                    row.emplace(k,prod);
+                    result.data_.emplace(i,std::move(row));
+                }
+                else {
+                    auto& row = row_it->second;
+                    auto col_it = row.find(k);
+                    if (col_it == row.end())
+                    {
+                        row.emplace(k, prod);
+                    }
+                    else
+                    {
+                        col_it->second += prod;
+                        if (col_it->second == U{})
+                        {
+                            row.erase(col_it);
+                            if (row.empty())
+                                result.data_.erase(row_it);
+                        }
+                    }
+                }
             }
+        }
+    }
     return result;
 }
