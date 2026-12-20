@@ -302,6 +302,21 @@ TEST_CASE("operator*: huge but sparse matrices stay fast", "[multiply][complexit
     CHECK(c(n - 1, 0) == 15);
     CHECK(c(1, 1) == 0);
 }
+TEST_CASE("operator*: cancelling terms leave no stored zeros", "[multiply]")
+{
+    SparseMatrix<int> a(1, 2), b(2, 1);
+    a(0, 0) = 1; a(0, 1) = 1;
+    b(0, 0) = 3; b(1, 0) = -3;
+
+    const auto c = a * b;
+    CHECK(c(0, 0) == 0);
+    for (const auto& [row_idx, row] : c.data())
+    {
+        CHECK(!row.empty());
+        for (const auto& [col_idx, val] : row)
+            CHECK(val != 0);
+    }
+}
 //endregion
 //region ---------- iterator extra ----------
 TEST_CASE("Iterator: number of visited elements is rows * columns", "[iterator]")
