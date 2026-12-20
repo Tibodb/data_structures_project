@@ -5,9 +5,8 @@
 
 #include "sparse_matrix/sparse_matrix.hpp"
 #include <iostream>
-
-
 #include "catch2/catch.hpp"
+
 using namespace std;
 
 
